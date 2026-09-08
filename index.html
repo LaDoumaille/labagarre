@@ -64,7 +64,8 @@
        7,6  l'éclair frappe. Flash. Le tag brûle.
        7,9  les deux moitiés du blason se referment autour de l'éclair.
        8,6  CAÏSSA BORDEAUX · les lettres de LA BAGARRE tombent une à une
-       9,6  2027 s'allume en néon, avec les ratés d'un vrai tube
+       9,6  2027 s'allume en néon, avec les ratés d'un vrai tube ; l'éclair
+            posé se met à respirer et à crépiter de la même façon
       10,3  la ligne d'infos, puis « faites défiler »
      Tout est en CSS. La lumière est une propriété enregistrée, --lit, que
      le héros anime et que ses enfants lisent : la lampe, le noir et le tag
@@ -78,9 +79,25 @@
      peinture peut arriver une ou deux secondes après, et la séquence a déjà
      avancé. Un script de trois lignes pose la classe .js sur <html> avant le
      premier rendu, ce qui met tout le héros en pause ; à l'événement load, il
-     pose .go, et tout part ensemble, à zéro. Sans script, rien ne change. == */
+     pose .go, et tout part ensemble, à zéro. Sans script, rien ne change.
+     Les trois images du blason ne partent jamais d'une opacité nulle : à 1,2 %,
+     invisibles dans la pénombre. Ça ne suffit pas : il faut un vrai rendu à
+     pleine opacité pour que le navigateur soit prêt (constaté : une fois
+     l'intro jouée une fois, la relance est parfaite). D'où la chauffe sous
+     couvercle, ci-dessous, juste après le chargement.
+     Le soir de l'AG : ouvrir le fichier avec #attente au bout de l'adresse.
+     La page reste en pénombre, et la touche R lance l'intro. R relance aussi
+     à tout moment, comme le bouton. ========================================= */
   @property --lit{syntax:'<number>';inherits:true;initial-value:1}
   html.js:not(.go) .hero,html.js:not(.go) .hero *{animation-play-state:paused!important}
+  html.js .hero.chauffe,html.js .hero.chauffe *{animation-play-state:running!important}
+  /* le couvercle et la chauffe : au chargement, sous un noir total, les trois
+     images du blason sont dessinées en plein pendant quelques images d'écran,
+     puis remises à leur place. Le navigateur a alors tout en cache, et la
+     première course de l'éclair est aussi propre que la seconde. */
+  .hero .lid{position:absolute;inset:0;background:#040405;z-index:20;pointer-events:none;opacity:0}
+  html.js .hero.chauffe .lid{opacity:1}
+  html.attente:not(.go) .hero .replay{opacity:1;animation:none;color:var(--or);border-color:var(--or)}
   .rj{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
   .hero{position:relative;min-height:min(100svh,940px);display:flex;flex-direction:column;
     align-items:center;justify-content:center;text-align:center;padding:72px 26px 56px;
@@ -108,7 +125,7 @@
   @keyframes vacille{0%,100%{opacity:1}42%{opacity:.84}66%{opacity:.95}}
   .hero:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
     background:radial-gradient(ellipse at 50% 34%,transparent 44%,rgba(6,7,9,.66) 100%)}
-  .hero>*:not(.proj):not(.dark):not(.tag):not(.flash):not(.replay){position:relative;z-index:3}
+  .hero>*:not(.proj):not(.dark):not(.tag):not(.flash):not(.replay):not(.lid){position:relative;z-index:3}
 
   /* ---- le tag ---- */
   .hero .tag{position:absolute;left:50%;top:40%;z-index:2;pointer-events:none;white-space:nowrap;
@@ -149,16 +166,30 @@
   .kicker{font-family:var(--f-chiffre);font-size:12.5px;letter-spacing:.32em;text-transform:uppercase;
     color:var(--or);font-weight:600;opacity:0;animation:fadeUp .7s 8.6s both}
   .mark{position:relative;width:min(390px,60vw);aspect-ratio:2156/2420;margin:20px auto 2px}
-  .mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-  .mark .g{opacity:0;animation:slideL .9s cubic-bezier(.2,.9,.25,1) 7.92s both;
+  .mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+    will-change:transform,opacity;backface-visibility:hidden}
+  .mark .g{opacity:.012;animation:slideL .9s cubic-bezier(.2,.9,.25,1) 7.92s both;
     filter:drop-shadow(0 0 16px rgba(255,54,70,.42))}
-  .mark .d{opacity:0;animation:slideR .9s cubic-bezier(.2,.9,.25,1) 7.92s both;
+  .mark .d{opacity:.012;animation:slideR .9s cubic-bezier(.2,.9,.25,1) 7.92s both;
     filter:drop-shadow(0 0 16px rgba(46,133,255,.42))}
-  .mark .e{opacity:0;animation:strike .5s cubic-bezier(.3,.8,.3,1) 7.6s both;
+  .mark .e{opacity:.012;animation:strike .5s cubic-bezier(.3,.8,.3,1) 7.6s both,eclairIdle 6.5s 8.6s infinite;
     filter:drop-shadow(0 0 20px rgba(241,196,15,.8))}
-  @keyframes slideL{0%{opacity:0;transform:translateX(-62%) rotate(-7deg)}100%{opacity:1;transform:none}}
-  @keyframes slideR{0%{opacity:0;transform:translateX(62%) rotate(7deg)}100%{opacity:1;transform:none}}
-  @keyframes strike{0%{opacity:0;transform:translateY(-165%) scale(1.25)}
+  /* une fois posé, l'éclair vit comme le néon du millésime : il respire, et
+     de temps en temps il crépite, deux ratés brefs puis il tient */
+  @keyframes eclairIdle{
+      0%,100%{filter:brightness(1) drop-shadow(0 0 20px rgba(241,196,15,.8))}
+     38%{filter:brightness(1.18) drop-shadow(0 0 30px rgba(241,196,15,.95)) drop-shadow(0 0 60px rgba(241,196,15,.35))}
+     41%{filter:brightness(.62) drop-shadow(0 0 6px rgba(241,196,15,.4))}
+     42.5%{filter:brightness(1.35) drop-shadow(0 0 34px rgba(241,196,15,1)) drop-shadow(0 0 70px rgba(241,196,15,.4))}
+     44%{filter:brightness(.8) drop-shadow(0 0 10px rgba(241,196,15,.5))}
+     46%{filter:brightness(1.2) drop-shadow(0 0 30px rgba(241,196,15,.95)) drop-shadow(0 0 60px rgba(241,196,15,.35))}
+     60%{filter:brightness(1) drop-shadow(0 0 20px rgba(241,196,15,.8))}
+     79%{filter:brightness(1.12) drop-shadow(0 0 26px rgba(241,196,15,.9))}
+     80.5%{filter:brightness(.7) drop-shadow(0 0 8px rgba(241,196,15,.45))}
+     82%{filter:brightness(1.15) drop-shadow(0 0 28px rgba(241,196,15,.9))}}
+  @keyframes slideL{0%{opacity:.012;transform:translateX(-62%) rotate(-7deg)}100%{opacity:1;transform:none}}
+  @keyframes slideR{0%{opacity:.012;transform:translateX(62%) rotate(7deg)}100%{opacity:1;transform:none}}
+  @keyframes strike{0%{opacity:.012;transform:translateY(-165%) scale(1.25)}
     62%{opacity:1;transform:translateY(4%) scale(.97)}100%{opacity:1;transform:none}}
 
   /* ---- le nom, le millésime, les infos ---- */
@@ -213,9 +244,9 @@
     71%{opacity:1;filter:brightness(3.2) blur(1px);transform:scale(1.02)}
     74%,100%{opacity:0;transform:scale(1.06);filter:blur(3px)}}
   @keyframes flashB{0%{opacity:0}10%{opacity:.85}26%{opacity:.05}36%{opacity:.4}100%{opacity:0}}
-  @keyframes slideLB{0%{opacity:0;transform:translateX(-62%) rotate(-7deg)}100%{opacity:1;transform:none}}
-  @keyframes slideRB{0%{opacity:0;transform:translateX(62%) rotate(7deg)}100%{opacity:1;transform:none}}
-  @keyframes strikeB{0%{opacity:0;transform:translateY(-165%) scale(1.25)}
+  @keyframes slideLB{0%{opacity:.012;transform:translateX(-62%) rotate(-7deg)}100%{opacity:1;transform:none}}
+  @keyframes slideRB{0%{opacity:.012;transform:translateX(62%) rotate(7deg)}100%{opacity:1;transform:none}}
+  @keyframes strikeB{0%{opacity:.012;transform:translateY(-165%) scale(1.25)}
     62%{opacity:1;transform:translateY(4%) scale(.97)}100%{opacity:1;transform:none}}
   @keyframes letterB{0%{opacity:0;transform:translateY(26px)}100%{opacity:1;transform:none}}
   @keyframes fadeInB{from{opacity:0}to{opacity:1}}
@@ -234,7 +265,7 @@
   .rj:checked ~ .hero .flash{animation-name:flashB}
   .rj:checked ~ .hero .mark .g{animation-name:slideLB}
   .rj:checked ~ .hero .mark .d{animation-name:slideRB}
-  .rj:checked ~ .hero .mark .e{animation-name:strikeB}
+  .rj:checked ~ .hero .mark .e{animation-name:strikeB,eclairIdle}
   .rj:checked ~ .hero .wm b{animation-name:letterB}
   .rj:checked ~ .hero .mil{animation-name:fadeInB}
   .rj:checked ~ .hero .mil span{animation-name:neonOnB,neonIdle}
@@ -1055,9 +1086,42 @@
 
 <div class="page" lang="fr">
 
-<script>document.documentElement.classList.add('js');(function(){var d=0;function go(){if(d)return;d=1;requestAnimationFrame(function(){requestAnimationFrame(function(){document.documentElement.classList.add('go')})})}addEventListener('load',go);setTimeout(go,6000)})();</script>
+<script>
+(function(){
+  var H=document.documentElement;H.classList.add('js');
+  var attente=location.hash==='#attente';if(attente)H.classList.add('attente');
+  var parti=0,chaud=null;
+  function frames(n){return new Promise(function(r){(function f(){if(n--<=0)r();else requestAnimationFrame(f)})()})}
+  function attendre(ms){return new Promise(function(r){setTimeout(r,ms)})}
+  function decode(){var imgs=[].slice.call(document.querySelectorAll('.mark img'));
+    return Promise.all(imgs.map(function(i){return (i.decode?i.decode():Promise.resolve()).catch(function(){})}))}
+  function bascule(){var c=document.getElementById('rejouer');if(c)c.checked=!c.checked}
+  /* La recette constatée à la main : un premier passage complet, puis « rejouer »,
+     et la seconde course est parfaite. On fait donc le premier passage sous le
+     couvercle, à trente fois la vitesse, puis on rejoue pour de vrai. */
+  function chauffe(){if(chaud)return chaud;
+    var hero=document.querySelector('.hero');
+    chaud=decode().then(function(){hero.classList.add('chauffe');H.classList.add('go');return frames(2)})
+      .then(function(){
+        var anims=hero.getAnimations?hero.getAnimations({subtree:true}):[];
+        anims.forEach(function(a){try{a.playbackRate=30}catch(e){}});
+        return attendre(650)})
+      .then(function(){bascule();return frames(2)})
+      .then(function(){var anims=hero.getAnimations?hero.getAnimations({subtree:true}):[];
+        anims.forEach(function(a){try{a.playbackRate=1}catch(e){}});
+        hero.classList.remove('chauffe');return frames(1)});
+    return chaud}
+  function go(){if(parti)return;parti=1;chauffe()}
+  function rejouer(){if(!parti){go()}else{bascule()}}
+  addEventListener('load',function(){if(!attente)go();else chauffe().then(function(){H.classList.remove('go');H.classList.add('pret')})});
+  if(!attente)setTimeout(go,8000);
+  addEventListener('keydown',function(e){if(e.key==='r'||e.key==='R'){e.preventDefault();if(attente&&!parti){parti=1;H.classList.add('go')}else rejouer()}});
+  addEventListener('DOMContentLoaded',function(){var l=document.querySelector('.replay');if(l)l.addEventListener('click',function(e){if(attente&&!parti){e.preventDefault();parti=1;H.classList.add('go')}else if(!parti){e.preventDefault();go()}})});
+})();
+</script>
 <input type="checkbox" id="rejouer" class="rj" aria-label="Rejouer l’intro">
 <div class="hero" id="intro">
+  <div class="lid"></div>
   <div class="dark"></div>
   <div class="proj"><i></i></div>
   <div class="tag" aria-hidden="true"><span><b class="gras c" style="--x:34%;--w:.05em;--h:.62em;transform:rotate(-2.5deg) skewX(2deg) translateY(.02em)">E</b><b class="pale" style="transform:rotate(1.5deg) scale(.97,1.02)">L</b><b style="transform:rotate(-1deg) translateY(-.02em) scale(1.03,.99)">L</b><b style="transform:rotate(2.2deg) skewX(-2deg)">E</b><b>&nbsp;</b><b class="gras c" style="--x:24%;--w:.055em;--h:.85em;transform:rotate(1deg) translateY(.025em)">R</b><b class="pale" style="transform:rotate(-2.6deg) scale(.98,1.03)">E</b><b style="transform:rotate(1.2deg) skewX(3deg)">V</b><b style="transform:rotate(-1.4deg) translateY(-.025em)">I</b><b style="transform:rotate(2deg) scale(1.02,.98)">E</b><b class="gras c" style="--x:70%;--w:.05em;--h:.7em;transform:rotate(-1.6deg) translateY(.015em) skewX(-1.5deg)">N</b><b class="pale" style="transform:rotate(1.1deg)">T</b><b style="transform:rotate(-2deg) translateY(.03em)">…</b>
@@ -1373,7 +1437,7 @@
   </div>
   <div class="anton"><b class="cr">LES ROUGES</b> ⚡ <b class="cb">LES BLEUS</b></div>
   <div class="m">LA BAGARRE — Caïssa Bordeaux · jeudi 20 mai 2027, au Connor’s</div>
-  <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">v13 · 8 septembre 2026</div>
+  <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">v16 · 8 septembre 2026</div>
 </footer>
 
 </div>
