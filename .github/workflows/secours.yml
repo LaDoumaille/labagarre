@@ -1,0 +1,51 @@
+name: Copie de secours de LA ROUTE
+# Chaque nuit : lit la base (clé publique) et range une copie dans data/route.json.
+# La page s'en sert si la base ne répond pas, et ces lectures gardent la base éveillée.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: secours
+jobs:
+  secours:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire la base
+        run: |
+          set -euo pipefail
+          URL=$(sed -n 's/.*url:"\([^"]*\)".*/\1/p' assets/config.js)
+          CLE=$(sed -n 's/.*cle:"\([^"]*\)".*/\1/p' assets/config.js)
+          test -n "$URL" && test -n "$CLE"
+          # La base rend 1000 lignes au plus par appel : on lit page par page, dans des fichiers.
+          lire() {
+            local dep=0 n=0
+            rm -f /tmp/page-*.json
+            while :; do
+              curl -fsS "$URL/rest/v1/$1&limit=1000&offset=$dep" -H "apikey: $CLE" -H "Authorization: Bearer $CLE" > "/tmp/page-$n.json"
+              [ "$(jq length "/tmp/page-$n.json")" -lt 1000 ] && break
+              dep=$((dep + 1000)); n=$((n + 1))
+            done
+            jq -cs 'add' /tmp/page-*.json
+          }
+          lire "joueurs?select=id,nom,capitaine,actif&order=nom,id" > /tmp/j.json
+          lire "epreuves?select=*&order=ordre,id" > /tmp/e.json
+          lire "points?select=joueur,epreuve,points&order=epreuve,joueur" > /tmp/p.json
+          # Garde-fous : on n'écrase jamais une bonne copie par une copie vide ou amputée.
+          test "$(jq length /tmp/j.json)" -gt 0
+          test "$(jq length /tmp/e.json)" -gt 0
+          AVANT=0; [ -f data/route.json ] && AVANT=$(jq '.points | length' data/route.json)
+          APRES=$(jq length /tmp/p.json)
+          if [ "$APRES" -lt $((AVANT / 2)) ]; then echo "Points : $AVANT -> $APRES. Copie de secours conservée telle quelle."; exit 0; fi
+          mkdir -p data
+          jq -cn --slurpfile j /tmp/j.json --slurpfile e /tmp/e.json --slurpfile p /tmp/p.json '{joueurs:$j[0],epreuves:$e[0],points:$p[0]}' > data/route.json
+      - name: Ranger la copie
+        run: |
+          git add data/route.json
+          if git diff --cached --quiet; then echo "Rien de neuf."; exit 0; fi
+          git config user.name "LA BAGARRE"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Copie de secours de LA ROUTE"
+          git push

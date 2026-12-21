@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr" data-racine="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Espace orga · LA BAGARRE 2027</title>
+<meta name="description" content="Espace réservé à l’organisation de LA BAGARRE.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LA BAGARRE 2027">
+<meta property="og:title" content="Espace orga · LA BAGARRE 2027">
+<meta property="og:description" content="Espace réservé à l’organisation de LA BAGARRE.">
+<meta property="og:url" content="https://ladoumaille.github.io/labagarre/orga/">
+<meta property="og:image" content="https://ladoumaille.github.io/labagarre/assets/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0A0B0E">
+<link rel="icon" type="image/png" href="../assets/img/favicon.png">
+<link rel="apple-touch-icon" href="../assets/img/favicon.png">
+<link rel="preload" href="../assets/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="int" data-page="orga">
+<nav class="nav" aria-label="Navigation principale"><a class="logo" href="../" aria-label="LA BAGARRE, accueil"><img src="../assets/img/hero-eclair.png" alt=""><span>LA BAGARRE</span></a><div class="liens"><a href="../route/">La Route</a><a href="../concept/">Le Concept</a><a href="../dates/">Les Dates</a></div></nav>
+<div class="page" lang="fr">
+<div class="wrap orga">
+<header class="tete">
+  <div class="eyebrow">Réservé à l’organisation</div>
+  <h1>Espace orga</h1>
+</header>
+<section id="porte" style="border-top:none;padding-top:0">
+  <form id="porte-f" class="bloc" autocomplete="off">
+    <label for="porte-mdp">Mot de passe</label>
+    <input id="porte-mdp" type="password" autocomplete="current-password">
+    <div class="rang"><button class="btn" type="submit">Entrer</button></div>
+    <div class="msg" id="porte-msg" role="status"></div>
+  </form>
+  <p class="bloc note" id="ferme" hidden>L’espace orga n’est pas encore ouvert. Il s’ouvre une première fois avec le lien d’installation remis aux organisateurs.</p>
+  <form id="premiere-f" class="bloc" autocomplete="off" hidden>
+    <p class="note" style="margin-top:0">Première ouverture. Choisissez le mot de passe de l’espace orga : il sera le même pour tous les organisateurs. Huit caractères au moins, sans distinction entre majuscules et minuscules, espaces ignorés.</p>
+    <label for="premiere-mdp">Mot de passe à créer</label>
+    <input id="premiere-mdp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="rang"><button class="btn" type="submit">Créer et entrer</button></div>
+    <div class="msg" id="premiere-msg" role="status"></div>
+  </form>
+</section>
+<section id="atelier" hidden style="border-top:none;padding-top:0">
+  <div class="onglets" role="tablist">
+    <button type="button" id="o-res" role="tab" aria-selected="true">Résultats</button>
+    <button type="button" id="o-jou" role="tab" aria-selected="false">Joueurs</button>
+    <button type="button" id="o-age" role="tab" aria-selected="false">Agenda</button>
+    <button type="button" id="changer" class="petit" style="margin-left:auto">Changer le mot de passe</button>
+    <button type="button" id="sortir" class="petit">Se déconnecter</button>
+  </div>
+  <div id="p-res">
+    <div class="bloc">
+      <label for="res-ep">Quelle épreuve ?</label>
+      <select id="res-ep"></select>
+      <div id="res-neuf" hidden>
+        <label for="neuf-type">Type</label>
+        <select id="neuf-type"><option value="blitz">Blitz du mercredi (1 point par présent)</option><option value="ronde">Ronde du Tournoi Interne (le score)</option><option value="showmatch">LE SHOWMATCH (2 points la victoire)</option><option value="jalon">Date clé, sans points</option></select>
+        <label for="neuf-titre">Titre affiché</label><input id="neuf-titre" type="text" placeholder="Blitz de janvier">
+        <label for="neuf-jour">Date précise (si elle est fixée)</label><input id="neuf-jour" type="date">
+        <label for="neuf-quand">Sinon, ce qu’on affiche</label><input id="neuf-quand" type="text" placeholder="Fin janvier 2027">
+        <label for="neuf-detail">Détail (facultatif)</label><input id="neuf-detail" type="text">
+        <div class="rang"><button type="button" class="btn" id="neuf-ok">Créer l’épreuve</button></div>
+      </div>
+    </div>
+    <div class="bloc" id="res-grille" hidden>
+      <p class="note" id="res-aide"></p>
+      <div id="res-liste"></div>
+      <label style="margin-top:16px"><input type="checkbox" id="res-fin"> Épreuve terminée : elle passe dans « joué » et devient la dernière mise à jour affichée</label>
+      <div class="rang"><button type="button" class="btn" id="res-ok">Enregistrer</button></div>
+    </div>
+    <div class="msg" id="res-msg" role="status"></div>
+  </div>
+  <div id="p-jou" hidden>
+    <form class="bloc" id="jou-f">
+      <label for="jou-nom">Ajouter un joueur (Prénom NOM)</label><input id="jou-nom" type="text" placeholder="Prénom NOM">
+      <div class="rang"><button class="btn" type="submit">Ajouter</button><span class="note" id="jou-nb"></span></div>
+    </form>
+    <div class="msg" id="jou-msg" role="status"></div>
+    <div class="bloc"><div id="jou-liste"></div></div>
+  </div>
+  <div id="p-age" hidden>
+    <p class="note">Les dates et les textes affichés sur l’accueil et dans le calendrier. Pour ajouter une ligne : onglet Résultats, « Nouvelle épreuve ».</p>
+    <div class="msg" id="age-msg" role="status"></div>
+    <div id="age-liste"></div>
+  </div>
+  <div class="msg" id="atelier-msg" role="status"></div>
+</section>
+</div>
+<footer>
+  <div class="ecus">
+    <img src="../assets/img/ecusson-rouge.png" alt="LES ROUGES">
+    <img class="b" src="../assets/img/hero-eclair.png" alt="⚡">
+    <img src="../assets/img/ecusson-bleu.png" alt="LES BLEUS">
+  </div>
+  <div class="anton"><b class="cr">LES ROUGES</b> ⚡ <b class="cb">LES BLEUS</b></div>
+  <div class="m">LA BAGARRE — Caïssa Bordeaux · jeudi 20 mai 2027, au Connor’s</div>
+  <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">Site v1 · décembre 2026</div>
+  <div class="m" style="font-size:13px;margin-top:10px"><a href="../orga/" style="color:var(--muted)">Espace orga</a></div>
+</footer></div>
+<script src="../assets/config.js"></script>
+<script src="../assets/bagarre.js"></script>
+<script src="../assets/orga.js"></script>
+</body>
+</html>
