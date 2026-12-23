@@ -59,32 +59,34 @@ function choisirEpreuve(){
 }
 function peindreGrille(id){
   var e=D.epreuves.filter(function(x){return x.id===id})[0],h=$('res-liste');h.textContent='';if(!e)return;
-  var deja={};D.points.forEach(function(p){if(p.epreuve===id)deja[p.joueur]=+p.points});
-  $('res-aide').textContent=e.type==='blitz'?'Cochez les joueurs présents : un point chacun.':
-    e.type==='showmatch'?'Cochez les joueurs qui ont gagné leur match : deux points chacun.':
-    'Le score de la ronde : 1 la victoire, ½ le nul, 0 la défaite. Le tiret : pas de résultat.';
+  var deja={};D.points.forEach(function(p){if(p.epreuve===id)deja[p.joueur]=p.resultat||''});
+  var bar=(B.BAREME||{})[e.type],blitz=e.type==='blitz';
+  $('res-ok').disabled=!bar;
+  if(!bar){$('res-aide').textContent='';dire('res-msg','Cette page n’est pas à jour. Rechargez-la avant de saisir.',true);return}
+  $('res-aide').textContent=blitz?('Présent : '+bar.P+' points. 1er, 2e, 3e de la soirée : '+(bar.P1-bar.P)+', '+(bar.P2-bar.P)+' et '+(bar.P3-bar.P)+' de plus (un joueur du podium est présent d’office ; des ex æquo peuvent partager une marche). Le tiret : absent.'):
+    ('V victoire ('+bar.V+'), N nulle ('+bar.N+'), D défaite jouée ('+bar.D+')'+(e.type==='ronde'?', F forfait perdu ('+bar.F+')':'')+'. Le tiret : pas joué, aucun point.');
   $('res-fin').checked=!!e.cloturee;
+  var opts=blitz?[['','–'],['P','Présent'],['P1','1er'],['P2','2e'],['P3','3e']]:[['','–'],['V','V'],['N','N'],['D','D']];
+  if(e.type==='ronde')opts.push(['F','F']);
   D.joueurs.filter(function(j){return j.actif}).forEach(function(j){
-    var l=el('div','sais');l.setAttribute('data-j',j.id);var n=el('span','n',j.nom);if(j.capitaine)n.appendChild(el('small',null,'capitaine'));l.appendChild(n);
-    var c=el('div','choix');
-    var cour=deja[j.id]==null?'':String(deja[j.id]);
-    if(e.type!=='ronde'){ /* blitz, showmatch : une seule case à cocher */
-      var pts=e.type==='blitz'?1:2,lb0=el('label'),i0=el('input');i0.type='checkbox';i0.value=cour!==''&&+cour>0?cour:String(pts);i0.checked=cour!==''&&+cour>0;
-      lb0.appendChild(i0);lb0.appendChild(el('span',null,(e.type==='blitz'?'Présent':'Victoire')+(i0.checked&&+cour!==pts?' ('+B.fmt(+cour)+')':'')));c.appendChild(lb0);
-      l.appendChild(c);h.appendChild(l);return}
-    var opts=[['','–'],['0','0'],['0.5','½'],['1','1']];
-    opts.forEach(function(o){var lb=el('label'),i=el('input');i.type='radio';i.name='p-'+j.id;i.value=o[0];
-      i.checked=(o[0]===cour)||(o[0]!==''&&+o[0]===+cour&&cour!=='');
+    var l=el('div','sais large');l.setAttribute('data-j',j.id);var n=el('span','n',j.nom);if(j.capitaine)n.appendChild(el('small',null,'capitaine'));l.appendChild(n);
+    var c=el('div','choix'),cour=deja[j.id]||'',o2=opts;
+    if(cour&&!opts.some(function(o){return o[0]===cour}))o2=opts.concat([[cour,cour]]);
+    o2.forEach(function(o){var lb=el('label'),i=el('input');i.type='radio';i.name='p-'+j.id;i.value=o[0];i.checked=o[0]===cour;
       lb.appendChild(i);lb.appendChild(el('span',null,o[1]));c.appendChild(lb)});
-    if(cour!==''&&!opts.some(function(o){return o[0]!==''&&+o[0]===+cour})){var lb2=el('label'),i2=el('input');i2.type='radio';i2.name='p-'+j.id;i2.value=cour;i2.checked=true;
-      lb2.appendChild(i2);lb2.appendChild(el('span',null,B.fmt(+cour)));c.appendChild(lb2)}
     l.appendChild(c);h.appendChild(l)});
 }
 function enregistrerPoints(){
   var id=$('res-ep').value,e=D.epreuves.filter(function(x){return x.id===id})[0];if(!e)return;
+  var rangs=document.querySelectorAll('#res-liste .sais');
+  if(!rangs.length||!(B.BAREME||{})[e.type]){dire('res-msg','La grille ne s’est pas affichée : rechargez la page, rien n’a été enregistré.',true);return}
   var actifs={};D.joueurs.forEach(function(j){if(j.actif)actifs[j.id]=1});
-  var lignes=[];[].forEach.call(document.querySelectorAll('#res-liste .sais'),function(l){
-    var i=l.querySelector('input:checked');if(i&&i.value!=='')lignes.push({joueur:l.getAttribute('data-j'),points:+i.value})});
+  var lignes=[],nb={};[].forEach.call(rangs,function(l){
+    var i=l.querySelector('input:checked');if(i&&i.value!==''){lignes.push({joueur:l.getAttribute('data-j'),resultat:i.value});nb[i.value]=(nb[i.value]||0)+1}});
+  if(e.type==='blitz'){ /* un podium inhabituel se confirme, il ne se refuse pas : les ex æquo existent */
+    var q=[];if((nb.P1||0)>1)q.push(nb.P1+' joueurs 1ers ex æquo');if((nb.P2||0)>1)q.push(nb.P2+' joueurs 2es ex æquo');if((nb.P3||0)>1)q.push(nb.P3+' joueurs 3es ex æquo');
+    if(!nb.P1&&(nb.P2||nb.P3))q.push('pas de 1er');if(nb.P1&&!nb.P2&&nb.P3)q.push('pas de 2e');
+    if(q.length&&!confirm('Podium de la soirée : '+q.join(', ')+'. C’est bien ça ?'))return}
   var avant=D.points.filter(function(p){return p.epreuve===id&&actifs[p.joueur]}).length;
   if(lignes.length<avant&&!confirm('Attention : cette épreuve a aujourd’hui '+avant+' résultat'+(avant>1?'s':'')+', et vous allez en enregistrer '+lignes.length+'. '+(avant-lignes.length)+' résultat'+(avant-lignes.length>1?'s seront effacés':' sera effacé')+'. Continuer ?'))return;
   dire('res-msg','Enregistrement…');

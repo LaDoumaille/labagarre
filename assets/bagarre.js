@@ -3,6 +3,9 @@
 "use strict";
 var C=window.BAGARRE_CFG||{}, H=document.documentElement, RACINE=H.getAttribute('data-racine')||'./';
 var B=window.BAGARRE={PLACES:24, JOUR_J:new Date(2027,4,20)};
+/* le barème, recopié ici par build_site.py pour les libellés ; les points eux-mêmes sont calculés par la base */
+B.BAREME=/*BAREME*/{"blitz":{"P":3,"P1":6,"P2":5,"P3":4},"ronde":{"V":3,"N":2,"D":1,"F":0},"showmatch":{"V":3,"N":2,"D":1,"F":0}}/*FIN*/;
+B.LIB={P:'présent',P1:'présent, 1er',P2:'présent, 2e',P3:'présent, 3e',V:'victoire',N:'nulle',D:'défaite',F:'forfait'};
 function entetes(){return {apikey:C.cle,Authorization:'Bearer '+C.cle}}
 /* une base muette plus de huit secondes : on abandonne et on passe à la copie de secours */
 function tirer(u,o){var ac=window.AbortController?new AbortController():null,t=null;
@@ -23,7 +26,7 @@ function secours(){return fetch(RACINE+'data/route.json',{cache:'no-store'}).the
 B.charger=function(){
   if(!B.branche())return secours();
   return Promise.all([rest('joueurs','select=id,nom,capitaine,actif&order=nom,id'),rest('epreuves','select=*&order=ordre,id'),
-    rest('points','select=joueur,epreuve,points&order=epreuve,joueur')]).then(function(x){return {joueurs:x[0],epreuves:x[1],points:x[2],direct:true}})
+    rest('points','select=joueur,epreuve,points,resultat&order=epreuve,joueur')]).then(function(x){return {joueurs:x[0],epreuves:x[1],points:x[2],direct:true}})
     .catch(function(){return secours()})};
 
 B.fmt=function(v){v=Math.round(v*2)/2;var e=Math.floor(v);return v===e?String(e):(e+',5')};
@@ -47,7 +50,7 @@ B.classer=function(d){
   d.points.forEach(function(p){var j=J[p.joueur],e=ev[p.epreuve],v=+p.points;if(!j||!e||!(v>=0))return;
     if(e.type==='blitz'){j.blitz+=v;aBlitz=true}else if(e.type==='ronde'){j.tournoi+=v}
     else if(e.type==='showmatch'){j.show+=v;aShow=true}else return;
-    j.total+=v;j.lignes.push({e:e,v:v});if(e.maj&&(!maj||e.maj>maj))maj=e.maj});
+    j.total+=v;j.lignes.push({e:e,v:v,r:p.resultat});if(e.maj&&(!maj||e.maj>maj))maj=e.maj});
   var tous=Object.keys(J).map(function(k){return J[k]});
   tous.forEach(function(j){j.lignes.sort(function(a,b){return a.e.ordre-b.e.ordre})});
   var caps=tous.filter(function(j){return j.cap}).sort(parNom);
@@ -78,7 +81,7 @@ function ligne(j,r,opt){
   b.appendChild(el('span','tt',B.fmt(j.total)));var ch=el('span','ch','›');ch.setAttribute('aria-hidden','true');b.appendChild(ch);
   var d=el('div','dtl');d.hidden=true;
   if(!j.lignes.length)d.appendChild(el('em',null,'Pas encore de point.'));
-  j.lignes.forEach(function(l){var s=el('span',null,l.e.titre);s.appendChild(el('b',null,B.fmtDemi(l.v)));d.appendChild(s)});
+  j.lignes.forEach(function(l){var s=el('span',null,l.e.titre+(B.LIB[l.r]?' · '+B.LIB[l.r]:''));s.appendChild(el('b',null,B.fmt(l.v)));d.appendChild(s)});
   b.addEventListener('click',function(){var o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',o?'false':'true');d.hidden=o});
   var f=document.createDocumentFragment();f.appendChild(b);f.appendChild(d);b._nom=sansAccent(j.nom);b._d=d;return f;
 }

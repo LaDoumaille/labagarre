@@ -1010,3 +1010,9 @@ body.int .page{padding-top:58px}
 .petit.on{border-color:var(--or);color:var(--or2)}
 .petit.danger{color:#ff8a94;border-color:#5c1a22}
 [hidden]{display:none!important}
+
+/* le tiret (pas de résultat) reste neutre même sélectionné : seul un vrai résultat s'allume */
+.choix input[value=""]:checked+span{background:transparent;border-color:var(--or);color:var(--ink)}
+/* la mention « classement provisoire » */
+.provisoire{font-size:14.5px;line-height:1.5;color:var(--ink);border:1px solid #5a4a0d;border-left:4px solid var(--or);border-radius:8px;
+  background:rgba(241,196,15,.07);padding:12px 14px;margin:0 0 16px;text-align:left}

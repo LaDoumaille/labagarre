@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" href="../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../assets/img/favicon.png">
 <link rel="preload" href="../assets/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/site.css?v=20261223">
 </head>
 <body class="int" data-page="orga">
 <nav class="nav" aria-label="Navigation principale"><a class="logo" href="../" aria-label="LA BAGARRE, accueil"><img src="../assets/img/hero-eclair.png" alt=""><span>LA BAGARRE</span></a><div class="liens"><a href="../route/">La Route</a><a href="../concept/">Le Concept</a><a href="../dates/">Les Dates</a></div></nav>
@@ -59,7 +59,7 @@
       <select id="res-ep"></select>
       <div id="res-neuf" hidden>
         <label for="neuf-type">Type</label>
-        <select id="neuf-type"><option value="blitz">Blitz du mercredi (1 point par présent)</option><option value="ronde">Ronde du Tournoi Interne (le score)</option><option value="showmatch">LE SHOWMATCH (2 points la victoire)</option><option value="jalon">Date clé, sans points</option></select>
+        <select id="neuf-type"><option value="blitz">Blitz du mercredi (présents et podium)</option><option value="ronde">Ronde du Tournoi Interne (victoire, nulle, défaite)</option><option value="showmatch">LE SHOWMATCH (victoire, nulle, défaite)</option><option value="jalon">Date clé, sans points</option></select>
         <label for="neuf-titre">Titre affiché</label><input id="neuf-titre" type="text" placeholder="Blitz de janvier">
         <label for="neuf-jour">Date précise (si elle est fixée)</label><input id="neuf-jour" type="date">
         <label for="neuf-quand">Sinon, ce qu’on affiche</label><input id="neuf-quand" type="text" placeholder="Fin janvier 2027">
@@ -102,8 +102,8 @@
   <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">Site v1 · décembre 2026</div>
   <div class="m" style="font-size:13px;margin-top:10px"><a href="../orga/" style="color:var(--muted)">Espace orga</a></div>
 </footer></div>
-<script src="../assets/config.js"></script>
-<script src="../assets/bagarre.js"></script>
-<script src="../assets/orga.js"></script>
+<script src="../assets/config.js?v=20261223"></script>
+<script src="../assets/bagarre.js?v=20261223"></script>
+<script src="../assets/orga.js?v=20261223"></script>
 </body>
 </html>
