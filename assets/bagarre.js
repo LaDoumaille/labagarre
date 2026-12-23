@@ -6,6 +6,8 @@ var B=window.BAGARRE={PLACES:24, JOUR_J:new Date(2027,4,20)};
 /* le barème, recopié ici par build_site.py pour les libellés ; les points eux-mêmes sont calculés par la base */
 B.BAREME=/*BAREME*/{"blitz":{"P":3,"P1":6,"P2":5,"P3":4},"ronde":{"V":3,"N":2,"D":1,"F":0},"showmatch":{"V":3,"N":2,"D":1,"F":0}}/*FIN*/;
 B.LIB={P:'présent',P1:'présent, 1er',P2:'présent, 2e',P3:'présent, 3e',V:'victoire',N:'nulle',D:'défaite',F:'forfait'};
+/* les textes d'agenda par type d'épreuve, recopiés par build_site.py (l'espace orga s'en sert pour créer un blitz) */
+B.DETAIL=/*DETAIL*/{"ronde":"Une ronde par mois. Trois points la victoire, deux la nulle, un la défaite.","blitz":"Au Connor’s. Trois points de LA ROUTE par soirée jouée, et une prime pour le podium.","showmatch":"Au club, huit contre huit. Trois points de LA ROUTE pour une victoire."}/*FIND*/;
 function entetes(){return {apikey:C.cle,Authorization:'Bearer '+C.cle}}
 /* une base muette plus de huit secondes : on abandonne et on passe à la copie de secours */
 function tirer(u,o){var ac=window.AbortController?new AbortController():null,t=null;
@@ -25,7 +27,7 @@ function secours(){return fetch(RACINE+'data/route.json',{cache:'no-store'}).the
   .then(function(d){d.direct=false;return d})}
 B.charger=function(){
   if(!B.branche())return secours();
-  return Promise.all([rest('joueurs','select=id,nom,capitaine,actif&order=nom,id'),rest('epreuves','select=*&order=ordre,id'),
+  return Promise.all([rest('joueurs','select=id,nom,capitaine,actif,pseudo&order=nom,id'),rest('epreuves','select=*&order=ordre,id'),
     rest('points','select=joueur,epreuve,points,resultat&order=epreuve,joueur')]).then(function(x){return {joueurs:x[0],epreuves:x[1],points:x[2],direct:true}})
     .catch(function(){return secours()})};
 
@@ -34,7 +36,7 @@ B.fmtDemi=function(v){return v===0.5?'½':B.fmt(v)};
 function cleNom(n){var m=n.match(/((?:[A-ZÀ-ÖØ-Þ'’-]+\s*)+)$/);return ((m?m[1]:n)+' '+n).toLowerCase()}
 function parNom(a,b){return cleNom(a.nom).localeCompare(cleNom(b.nom),'fr')}
 B.parNom=parNom;
-function sansAccent(s){s=String(s).toLowerCase();return s.normalize?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s}
+function sansAccent(s){s=String(s).toLowerCase().replace(/[’`]/g,"'");return s.normalize?s.normalize('NFD').replace(/[\u0300-\u036f]/g,''):s}
 var MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 var JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 function dateDe(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
@@ -46,7 +48,7 @@ B.passee=function(e){return !!e.cloturee||(!!e.jour&&dateDe(e.jour)<aujourdhui()
 B.classer=function(d){
   var ev={},J={},aBlitz=false,aShow=false,maj=null;
   d.epreuves.forEach(function(e){ev[e.id]=e});
-  d.joueurs.forEach(function(j){if(j.actif)J[j.id]={id:j.id,nom:j.nom,cap:!!j.capitaine,blitz:0,tournoi:0,show:0,total:0,lignes:[]}});
+  d.joueurs.forEach(function(j){if(j.actif)J[j.id]={id:j.id,nom:j.nom,pseudo:j.pseudo||'',cap:!!j.capitaine,blitz:0,tournoi:0,show:0,total:0,lignes:[]}});
   d.points.forEach(function(p){var j=J[p.joueur],e=ev[p.epreuve],v=+p.points;if(!j||!e||!(v>=0))return;
     if(e.type==='blitz'){j.blitz+=v;aBlitz=true}else if(e.type==='ronde'){j.tournoi+=v}
     else if(e.type==='showmatch'){j.show+=v;aShow=true}else return;
@@ -63,7 +65,8 @@ B.classer=function(d){
     cut=(dessus+groupe===B.PLACES)?{type:'net',seuil:seuil}:{type:'zone',seuil:seuil,dessus:dessus,groupe:groupe,places:B.PLACES-dessus};
   }
   var faites=d.epreuves.filter(function(e){return e.cloturee&&e.type!=='jalon'}).sort(function(a,b){return b.ordre-a.ordre});
-  return {caps:caps,L:L,cut:cut,aBlitz:aBlitz,aShow:aShow,maj:maj,derniere:faites[0]||null};
+  return {caps:caps,L:L,cut:cut,aBlitz:aBlitz,aShow:aShow,maj:maj,derniere:faites[0]||null,
+    jouees:faites.slice().sort(function(a,b){return a.ordre-b.ordre}),max:L.length?L[0].total:0};
 };
 
 /* ---------- petits outils de rendu ---------- */
@@ -71,23 +74,83 @@ function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null
 function $(id){return document.getElementById(id)}
 B.el=el;
 
+/* ---------- la fiche d'un joueur : d'où viennent ses points, ligne par ligne ---------- */
+var MOI='bagarre_moi';
+function moi(){try{return localStorage.getItem(MOI)||''}catch(e){return ''}}
+function points(n){return B.fmt(n)+' '+(n>=2?'points':'point')}
+function statut(j,r){var c=r.cut;
+  if(j.cap)return {t:'Brassard de capitaine : place acquise',k:'ok'};
+  if(c.type==='aucun')return {t:'Tout le monde est encore en course',k:''};
+  if(j.total>c.seuil)return {t:'Dans les '+B.PLACES+' à ce jour, '+points(j.total-c.seuil)+' au-dessus de la ligne de cut',k:'ok'};
+  if(j.total===c.seuil)return c.type==='net'?{t:'Dans les '+B.PLACES+' à ce jour, juste sur la ligne de cut',k:'ok'}:{t:'Sur la ligne de cut, à égalité',k:'zone'};
+  return {t:'À '+points(c.seuil-j.total)+' de la ligne de cut',k:'hors'}}
+function calcul(l){ /* « présent 3 + podium 1 » : le détail d'un blitz avec prime */
+  var bar=B.BAREME[l.e.type]||{};
+  if(l.e.type==='blitz'&&l.r&&l.r!=='P'&&bar.P!=null&&bar[l.r]!=null)return 'présent '+bar.P+' + '+({P1:'1er',P2:'2e',P3:'3e'})[l.r]+' '+(bar[l.r]-bar.P);
+  return B.LIB[l.r]||''}
+var ABSENT={blitz:'absent',ronde:'pas jouée',showmatch:'pas joué'};
+function fiche(j,r,d,b,direct){
+  d.textContent='';
+  var st=statut(j,r),tete=el('div','f-st'+(st.k?' '+st.k:''),st.t);d.appendChild(tete);
+  if(j.total>0){var barre=el('div','f-barre');barre.setAttribute('aria-hidden','true');
+    [['blitz','Blitz'],['tournoi','Tournoi'],['show','Showmatch']].forEach(function(x){if(j[x[0]]>0){
+      var s=el('span','s-'+x[0],x[1]+' '+B.fmt(j[x[0]]));s.style.flexGrow=j[x[0]];barre.appendChild(s)}});d.appendChild(barre)}
+  var t=el('div','f-l'),par={};j.lignes.forEach(function(l){par[l.e.id]=l});
+  var ep=r.jouees.slice();j.lignes.forEach(function(l){if(ep.indexOf(l.e)<0)ep.push(l.e)});
+  ep.sort(function(a,b){return a.ordre-b.ordre});
+  ep.forEach(function(e){var l=par[e.id],x=el('div','f-r'+(l?'':' abs'));
+    x.appendChild(el('span','f-e',e.titre));x.appendChild(el('span','f-q',l?calcul(l):(ABSENT[e.type]||'')));
+    x.appendChild(el('b',null,l?B.fmt(l.v):'0'));t.appendChild(x)});
+  var tot=el('div','f-r tot');tot.appendChild(el('span','f-e','Total'));tot.appendChild(el('span','f-q',''));tot.appendChild(el('b',null,B.fmt(j.total)));t.appendChild(tot);
+  d.appendChild(t);
+  /* le pseudo : chacun règle le sien */
+  var ps=el('div','f-ps'),lab=el('span','f-pl');function dirPseudo(){lab.textContent='';lab.appendChild(document.createTextNode('Pseudo : '));
+    lab.appendChild(j.pseudo?el('b',null,j.pseudo):el('em',null,'pas encore choisi'))}
+  dirPseudo();ps.appendChild(lab);
+  var ch=el('button','f-b','Changer');ch.type='button';ps.appendChild(ch);
+  var form=el('form','f-pf');form.hidden=true;var inp=el('input');inp.type='text';inp.maxLength=30;inp.setAttribute('aria-label','Pseudo de '+j.nom);
+  inp.placeholder='Pseudo de '+j.nom;inp.autocomplete='off';var ok=el('button','f-b or','Enregistrer');ok.type='submit';var msg=el('span','f-m');
+  form.appendChild(inp);form.appendChild(ok);ps.appendChild(form);ps.appendChild(msg);
+  ch.addEventListener('click',function(){form.hidden=!form.hidden;inp.value=j.pseudo||'';msg.textContent='';if(!form.hidden)inp.focus()});
+  form.addEventListener('submit',function(ev){ev.preventDefault();
+    if(!direct){msg.textContent='Impossible pour le moment : réessayez plus tard.';return}
+    ok.disabled=true;msg.textContent='Enregistrement…';
+    B.rpc('joueur_pseudo',{p_joueur:j.id,p_pseudo:inp.value}).then(function(v){j.pseudo=v||'';ok.disabled=false;form.hidden=true;dirPseudo();
+      if(B.donnees)B.donnees.joueurs.forEach(function(x){if(x.id===j.id)x.pseudo=v||null});
+      msg.textContent=j.pseudo?'Pseudo enregistré.':'Pseudo effacé.';var sm=b.querySelector('.nm small');if(sm)sm.textContent=j.pseudo;b._nom=sansAccent(j.nom+' '+j.pseudo)})
+    .catch(function(e){ok.disabled=false;msg.textContent=/fetch|network|load failed/i.test(e.message)?'La connexion ne passe pas. Réessayez dans un instant.':e.message})});
+  d.appendChild(ps);
+  var act=el('div','f-a'),estMoi=moi()===j.id;
+  var bm=el('button','f-b'+(estMoi?'':' or'),estMoi?'Ce n’est pas moi':'C’est moi');bm.type='button';
+  bm.addEventListener('click',function(){try{if(moi()===j.id)localStorage.removeItem(MOI);else localStorage.setItem(MOI,j.id)}catch(e){}
+    if(B.donnees)rendreRoute(B.donnees,j.id)});
+  act.appendChild(bm);
+  var ou=el('a','f-b','Un oubli ? Écrire à un capitaine');ou.target='_blank';ou.rel='noopener';
+  ou.href='https://wa.me/?text='+encodeURIComponent('LA ROUTE : il me manque des points.\nJoueur : '+j.nom+'\nCe qui manque : ');
+  act.appendChild(ou);d.appendChild(act);
+}
 function ligne(j,r,opt){
-  var b=el('button','lg2'+(opt.cls?' '+opt.cls:''));b.type='button';b.setAttribute('aria-expanded','false');
+  var b=el('button','lg2'+(opt.cls?' '+opt.cls:''));b.type='button';b.setAttribute('aria-expanded','false');b.id='j-'+j.id;
+  if(r.max>0)b.style.setProperty('--p',Math.round(100*j.total/r.max)+'%');
   var rg=el('span','rg');
   if(opt.cap){var br=el('span','brassard','C');br.setAttribute('aria-label','Capitaine');rg.appendChild(br)}else rg.textContent=opt.rang;
-  b.appendChild(rg);b.appendChild(el('span','nm',j.nom));
+  b.appendChild(rg);var nm=el('span','nm',j.nom);if(opt.moi)nm.appendChild(el('i',null,'vous'));nm.appendChild(el('small',null,j.pseudo||''));b.appendChild(nm);
   b.appendChild(el('span','c',r.aBlitz?B.fmt(j.blitz):'–'));b.appendChild(el('span','c',B.fmt(j.tournoi)));
   if(r.aShow)b.appendChild(el('span','c',B.fmt(j.show)));
   b.appendChild(el('span','tt',B.fmt(j.total)));var ch=el('span','ch','›');ch.setAttribute('aria-hidden','true');b.appendChild(ch);
   var d=el('div','dtl');d.hidden=true;
-  if(!j.lignes.length)d.appendChild(el('em',null,'Pas encore de point.'));
-  j.lignes.forEach(function(l){var s=el('span',null,l.e.titre+(B.LIB[l.r]?' · '+B.LIB[l.r]:''));s.appendChild(el('b',null,B.fmt(l.v)));d.appendChild(s)});
-  b.addEventListener('click',function(){var o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',o?'false':'true');d.hidden=o});
-  var f=document.createDocumentFragment();f.appendChild(b);f.appendChild(d);b._nom=sansAccent(j.nom);b._d=d;return f;
+  b.addEventListener('click',function(){var o=b.getAttribute('aria-expanded')==='true';
+    if(!o&&!d.firstChild)fiche(j,r,d,b,opt.direct);b.setAttribute('aria-expanded',o?'false':'true');d.hidden=o});
+  var f=document.createDocumentFragment();f.appendChild(b);f.appendChild(d);b._nom=sansAccent(j.nom+' '+(j.pseudo||''));b._d=d;return f;
 }
 function pluriel(n,s,p){return n+' '+(n>1?p:s)}
+function compter(n,v){ /* le chiffre monte jusqu'à sa valeur, sauf si l'on préfère sans mouvement */
+  var calme=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(calme||!window.requestAnimationFrame||v<=0){n.textContent=B.fmt(v);return}
+  var t0=null;function pas(t){if(t0==null)t0=t;var k=Math.min(1,(t-t0)/900);k=1-Math.pow(1-k,3);n.textContent=String(Math.round(v*k));if(k<1)requestAnimationFrame(pas);else n.textContent=B.fmt(v)}
+  requestAnimationFrame(pas)}
 
-function rendreRoute(d){
+function rendreRoute(d,ouvrir){
   var r=B.classer(d),hote=$('classement'),capsH=$('capitaines');if(!hote)return;
   hote.textContent='';hote.className='rt'+(r.aShow?' show':'');
   var etat=$('etat');
@@ -95,6 +158,21 @@ function rendreRoute(d){
     etat.appendChild(document.createTextNode(r.derniere?('À jour après : '+r.derniere.titre+'.'):'Le classement démarre.'));
     if(!d.direct)etat.appendChild(document.createTextNode(' Copie de secours affichée.'))}
   var note=$('note-blitz');if(note)note.hidden=r.aBlitz;
+  /* les trois chiffres de la saison */
+  var ch=$('chiffres');if(ch){ch.textContent='';var somme=0,classes=0;r.L.concat(r.caps).forEach(function(j){somme+=j.total});r.L.forEach(function(j){if(j.total>0)classes++});
+    [[classes,classes>1?'joueurs au classement':'joueur au classement'],[somme,somme>1?'points distribués':'point distribué'],[r.cut.type==='aucun'?B.PLACES:r.cut.seuil,r.cut.type==='aucun'?'places par le classement':(r.cut.seuil>1?'points : la ligne de cut':'point : la ligne de cut')]].forEach(function(x,i){
+      var t=el('div','chf'+(i===2?' or':'')),n=el('b');t.appendChild(n);t.appendChild(el('span',null,x[1]));ch.appendChild(t);compter(n,x[0])});ch.hidden=!r.L.length}
+  /* « ma ligne » : le joueur qui s'est reconnu retrouve sa place en haut de page */
+  var id=moi(),moiJ=id&&r.L.concat(r.caps).filter(function(j){return j.id===id})[0],carte=$('ma-ligne');
+  if(carte){carte.textContent='';carte.hidden=!moiJ;
+    if(moiJ){var st=statut(moiJ,r);carte.className='moi-c'+(st.k?' '+st.k:'');
+      carte.appendChild(el('div','k','Votre ligne'));var g=el('div','g');
+      g.appendChild(el('div','rg',moiJ.cap?'C':(moiJ.total>0?String(moiJ.rang)+(moiJ.rang===1?'er':'e'):'–')));
+      var mid=el('div','m');mid.appendChild(el('div','n',moiJ.nom));mid.appendChild(el('div','s',st.t));g.appendChild(mid);
+      var tt=el('div','t');tt.appendChild(el('b',null,B.fmt(moiJ.total)));tt.appendChild(el('span',null,moiJ.total>=2?'points':'point'));g.appendChild(tt);carte.appendChild(g);
+      var vb=el('button','f-b or','Voir le détail de vos points');vb.type='button';
+      vb.addEventListener('click',function(){var b=$('j-'+moiJ.id);if(!b)return;if(b.getAttribute('aria-expanded')!=='true')b.click();
+        try{b.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){b.scrollIntoView()}});carte.appendChild(vb)}}
   function col(long,court){var s=el('span');s.appendChild(el('span','lg-l',long));s.appendChild(el('span','lg-c',court));return s}
   function tete(){var h=el('div','rt-h');h.appendChild(el('span',null,'#'));h.appendChild(el('span',null,'Joueur'));
     h.appendChild(col('Blitz','B'));h.appendChild(col('Tournoi','T'));if(r.aShow)h.appendChild(col('Showmatch','S'));
@@ -112,20 +190,24 @@ function rendreRoute(d){
         zh.appendChild(el('div','b',c.groupe+' joueurs à égalité pour '+pluriel(c.places,'place','places')+'. Personne n’est écarté à ce stade : la règle de départage sera précisée, et la saison est encore longue.'));
         zone.appendChild(zh);hote.appendChild(zone)}
       if(!dedans&&!enZone&&!coupe&&c.type!=='aucun'){coupe=true;var s=el('div','scotch');s.appendChild(el('span',null,'LIGNE DE CUT · '+B.PLACES+' QUALIFIÉS'));hote.appendChild(s)}
-      var f=ligne(j,r,{rang:enZone?'=':(j.total>0?String(j.rang):'–'),cls:(j.rang<=5&&j.total>0?'tete5':'')+((!dedans&&!enZone)?' hors':'')});
+      var f=ligne(j,r,{rang:enZone?'=':(j.total>0?String(j.rang):'–'),direct:d.direct,moi:j.id===id,
+        cls:(j.rang<=3&&j.total>0?'podium ':'')+(j.rang<=5&&j.total>0?'tete5':'')+((!dedans&&!enZone)?' hors':'')+(j.id===id?' moi':'')+(i<40?' entre':'')});
+      if(i<40)f.firstChild.style.animationDelay=(i*28)+'ms';
       (enZone?zone:hote).appendChild(f);
     });
   }
   if(capsH){capsH.textContent='';if(r.caps.length){capsH.appendChild(el('h3',null,'Les capitaines'));
     capsH.appendChild(el('p','note','Hors classement : leur place est acquise, leurs points sont affichés pour le sport.'));
-    var bx=el('div','rt'+(r.aShow?' show':''));r.caps.forEach(function(j){bx.appendChild(ligne(j,r,{cap:true}))});capsH.appendChild(bx)}}
+    var bx=el('div','rt'+(r.aShow?' show':''));r.caps.forEach(function(j){bx.appendChild(ligne(j,r,{cap:true,direct:d.direct,moi:j.id===id,cls:j.id===id?'moi':''}))});capsH.appendChild(bx)}}
   var q=$('q');if(q&&!q._ok){q._ok=true;
     var rien=el('p','note','Aucun joueur à ce nom.');rien.id='q-vide';rien.hidden=true;hote.parentNode.insertBefore(rien,hote);
     q.addEventListener('input',function(){var mots=sansAccent(q.value).split(/\s+/).filter(Boolean),n=0;
       [].forEach.call(document.querySelectorAll('#classement .lg2,#capitaines .lg2'),function(b){
         var ok=mots.every(function(m){return b._nom.indexOf(m)>=0});if(ok)n++;
         b.hidden=!ok;if(!ok)b._d.hidden=true;else if(b.getAttribute('aria-expanded')==='true')b._d.hidden=false});
-      $('classement').classList.toggle('filtre',mots.length>0);rien.hidden=n>0})}
+      $('classement').classList.toggle('filtre',mots.length>0);$('q-vide').hidden=n>0})}
+  else if(q&&q.value){q.value='';$('classement').classList.remove('filtre');if($('q-vide'))$('q-vide').hidden=true}
+  if(ouvrir){var bo=$('j-'+ouvrir);if(bo){bo.click();try{bo.scrollIntoView({block:'center'})}catch(e){}}}
 }
 
 function enCours(d){return d.epreuves.filter(function(e){return !B.passee(e)}).sort(function(a,b){return a.ordre-b.ordre})}

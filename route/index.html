@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" href="../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../assets/img/favicon.png">
 <link rel="preload" href="../assets/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=20261223">
+<link rel="stylesheet" href="../assets/site.css?v=20261224">
 </head>
 <body class="int" data-page="route">
 <nav class="nav" aria-label="Navigation principale"><a class="logo" href="../" aria-label="LA BAGARRE, accueil"><img src="../assets/img/hero-eclair.png" alt=""><span>LA BAGARRE</span></a><div class="liens"><a href="../route/" class="ici" aria-current="page">La Route</a><a href="../concept/">Le Concept</a><a href="../dates/">Les Dates</a></div></nav>
@@ -31,9 +31,11 @@
   <p class="lead">Venir au blitz, c’est 3. Gagner sa partie, c’est 3. La perdre, c’est 1. Et le podium du blitz prend sa prime.</p>
   <p class="note" id="etat">Le classement se charge…</p>
 </header>
-<p class="provisoire">Classement provisoire, à stabiliser d’ici le nouvel an. Il manque le troisième blitz, et quelques joueurs des blitz de septembre et d’octobre, pas encore reconnus derrière leur pseudo Chess Bar. Vous y étiez et vos points manquent ? Dites-le à un capitaine.</p>
+<div id="chiffres" class="chiffres" hidden></div>
+<p class="provisoire">Classement provisoire, à stabiliser d’ici le nouvel an. Il manque les blitz de novembre et de décembre, et quelques joueurs des blitz de septembre et d’octobre, pas encore reconnus derrière leur pseudo Chess Bar. Vous y étiez et vos points manquent ? Dites-le à un capitaine.</p>
+<div id="ma-ligne" hidden></div>
 <p class="note" id="note-blitz" hidden>Les points des soirées de blitz déjà jouées ne sont pas encore saisis : ils arrivent. Pour l’instant, seul le Tournoi Interne parle.</p>
-<div class="outils"><label for="q">Chercher un joueur</label><input id="q" type="search" placeholder="Nom ou prénom" autocomplete="off"></div>
+<div class="outils"><label for="q">Trouvez votre ligne : touchez votre nom pour voir d’où viennent vos points</label><input id="q" type="search" placeholder="Nom, prénom ou pseudo" autocomplete="off"></div>
 <div id="classement" class="rt" aria-live="polite"></div>
 <noscript><p class="note">Le classement a besoin de JavaScript pour s’afficher.</p></noscript>
 <div id="capitaines" class="caps"></div>
@@ -46,7 +48,7 @@
   <div><span><b class="ns" style="color:var(--ink)">LE SHOWMATCH</b></span><b>3 la victoire, 2 la nulle, 1 la défaite</b></div>
   <div><span>Les places</span><b>24 par le classement, 8 invitations, 6 premières fois, 2 capitaines</b></div>
 </div>
-<p class="note">Touchez un nom pour voir le détail de ses points. Les règles complètes sont dans <a href="../concept/#la-route">LE CONCEPT</a>.</p>
+<p class="note">Touchez un nom pour voir le détail de ses points, choisir son pseudo ou signaler un oubli. Les règles complètes sont dans <a href="../concept/#la-route">LE CONCEPT</a>.</p>
 <div class="scotch"><span>On ne s’inscrit plus. On se qualifie.</span></div>
 </div>
 <footer>
@@ -60,7 +62,7 @@
   <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">Site v1 · décembre 2026</div>
   <div class="m" style="font-size:13px;margin-top:10px"><a href="../orga/" style="color:var(--muted)">Espace orga</a></div>
 </footer></div>
-<script src="../assets/config.js?v=20261223"></script>
-<script src="../assets/bagarre.js?v=20261223"></script>
+<script src="../assets/config.js?v=20261224"></script>
+<script src="../assets/bagarre.js?v=20261224"></script>
 </body>
 </html>

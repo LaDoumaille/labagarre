@@ -19,21 +19,22 @@
 <link rel="icon" type="image/png" href="../assets/img/favicon.png">
 <link rel="apple-touch-icon" href="../assets/img/favicon.png">
 <link rel="preload" href="../assets/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/site.css?v=20261223">
+<link rel="stylesheet" href="../assets/site.css?v=20261224">
 </head>
 <body class="int" data-page="orga">
 <nav class="nav" aria-label="Navigation principale"><a class="logo" href="../" aria-label="LA BAGARRE, accueil"><img src="../assets/img/hero-eclair.png" alt=""><span>LA BAGARRE</span></a><div class="liens"><a href="../route/">La Route</a><a href="../concept/">Le Concept</a><a href="../dates/">Les Dates</a></div></nav>
 <div class="page" lang="fr">
-<div class="wrap orga">
+<div class="wrap orga o2">
 <header class="tete">
   <div class="eyebrow">Réservé à l’organisation</div>
   <h1>Espace orga</h1>
 </header>
 <section id="porte" style="border-top:none;padding-top:0">
   <form id="porte-f" class="bloc" autocomplete="off">
-    <label for="porte-mdp">Mot de passe</label>
+    <label for="porte-mdp">Mot de passe des organisateurs</label>
     <input id="porte-mdp" type="password" autocomplete="current-password">
     <div class="rang"><button class="btn" type="submit">Entrer</button></div>
+    <p class="note">Ce téléphone s’en souviendra : vous ne le taperez qu’une fois.</p>
     <div class="msg" id="porte-msg" role="status"></div>
   </form>
   <p class="bloc note" id="ferme" hidden>L’espace orga n’est pas encore ouvert. Il s’ouvre une première fois avec le lien d’installation remis aux organisateurs.</p>
@@ -45,51 +46,8 @@
     <div class="msg" id="premiere-msg" role="status"></div>
   </form>
 </section>
-<section id="atelier" hidden style="border-top:none;padding-top:0">
-  <div class="onglets" role="tablist">
-    <button type="button" id="o-res" role="tab" aria-selected="true">Résultats</button>
-    <button type="button" id="o-jou" role="tab" aria-selected="false">Joueurs</button>
-    <button type="button" id="o-age" role="tab" aria-selected="false">Agenda</button>
-    <button type="button" id="changer" class="petit" style="margin-left:auto">Changer le mot de passe</button>
-    <button type="button" id="sortir" class="petit">Se déconnecter</button>
-  </div>
-  <div id="p-res">
-    <div class="bloc">
-      <label for="res-ep">Quelle épreuve ?</label>
-      <select id="res-ep"></select>
-      <div id="res-neuf" hidden>
-        <label for="neuf-type">Type</label>
-        <select id="neuf-type"><option value="blitz">Blitz du mercredi (présents et podium)</option><option value="ronde">Ronde du Tournoi Interne (victoire, nulle, défaite)</option><option value="showmatch">LE SHOWMATCH (victoire, nulle, défaite)</option><option value="jalon">Date clé, sans points</option></select>
-        <label for="neuf-titre">Titre affiché</label><input id="neuf-titre" type="text" placeholder="Blitz de janvier">
-        <label for="neuf-jour">Date précise (si elle est fixée)</label><input id="neuf-jour" type="date">
-        <label for="neuf-quand">Sinon, ce qu’on affiche</label><input id="neuf-quand" type="text" placeholder="Fin janvier 2027">
-        <label for="neuf-detail">Détail (facultatif)</label><input id="neuf-detail" type="text">
-        <div class="rang"><button type="button" class="btn" id="neuf-ok">Créer l’épreuve</button></div>
-      </div>
-    </div>
-    <div class="bloc" id="res-grille" hidden>
-      <p class="note" id="res-aide"></p>
-      <div id="res-liste"></div>
-      <label style="margin-top:16px"><input type="checkbox" id="res-fin"> Épreuve terminée : elle passe dans « joué » et devient la dernière mise à jour affichée</label>
-      <div class="rang"><button type="button" class="btn" id="res-ok">Enregistrer</button></div>
-    </div>
-    <div class="msg" id="res-msg" role="status"></div>
-  </div>
-  <div id="p-jou" hidden>
-    <form class="bloc" id="jou-f">
-      <label for="jou-nom">Ajouter un joueur (Prénom NOM)</label><input id="jou-nom" type="text" placeholder="Prénom NOM">
-      <div class="rang"><button class="btn" type="submit">Ajouter</button><span class="note" id="jou-nb"></span></div>
-    </form>
-    <div class="msg" id="jou-msg" role="status"></div>
-    <div class="bloc"><div id="jou-liste"></div></div>
-  </div>
-  <div id="p-age" hidden>
-    <p class="note">Les dates et les textes affichés sur l’accueil et dans le calendrier. Pour ajouter une ligne : onglet Résultats, « Nouvelle épreuve ».</p>
-    <div class="msg" id="age-msg" role="status"></div>
-    <div id="age-liste"></div>
-  </div>
-  <div class="msg" id="atelier-msg" role="status"></div>
-</section>
+<section id="app" hidden style="border-top:none;padding-top:0"></section>
+<noscript><p class="note">L’espace orga a besoin de JavaScript.</p></noscript>
 </div>
 <footer>
   <div class="ecus">
@@ -102,8 +60,8 @@
   <div class="m" style="font-size:12px;margin-top:8px;opacity:.6">Site v1 · décembre 2026</div>
   <div class="m" style="font-size:13px;margin-top:10px"><a href="../orga/" style="color:var(--muted)">Espace orga</a></div>
 </footer></div>
-<script src="../assets/config.js?v=20261223"></script>
-<script src="../assets/bagarre.js?v=20261223"></script>
-<script src="../assets/orga.js?v=20261223"></script>
+<script src="../assets/config.js?v=20261224"></script>
+<script src="../assets/bagarre.js?v=20261224"></script>
+<script src="../assets/orga.js?v=20261224"></script>
 </body>
 </html>

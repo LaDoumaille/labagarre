@@ -30,7 +30,7 @@ jobs:
             done
             jq -cs 'add' /tmp/page-*.json
           }
-          lire "joueurs?select=id,nom,capitaine,actif&order=nom,id" > /tmp/j.json
+          lire "joueurs?select=id,nom,capitaine,actif,pseudo&order=nom,id" > /tmp/j.json
           lire "epreuves?select=*&order=ordre,id" > /tmp/e.json
           lire "points?select=joueur,epreuve,points,resultat&order=epreuve,joueur" > /tmp/p.json
           # Garde-fous : on n'écrase jamais une bonne copie par une copie vide ou amputée.
