@@ -36,8 +36,9 @@ function entree(inp,b){inp.addEventListener('keydown',function(e){if(e.key==='En
 /* ---------- les briques d'écran ---------- */
 var app=null;
 function vider(){app.textContent='';window.scrollTo(0,0)}
-function entete(titre,sous,retour){
+function entete(titre,sous,retour,etape){
   if(retour!==false){var r=el('button','o-ret','‹ Retour');r.type='button';r.addEventListener('click',function(){history.back()});app.appendChild(r)}
+  if(etape)app.appendChild(el('p','o-i',etape));
   app.appendChild(el('h2','o-t',titre));if(sous)app.appendChild(el('p','o-s',sous))}
 function gros(titre,sous,fn,cls){var b=el('button','o-gros'+(cls?' '+cls:''));b.type='button';
   var c=el('span','o-gc');c.appendChild(el('span','o-gt',titre));if(sous)c.appendChild(el('span','o-gs',sous));b.appendChild(c);
@@ -56,6 +57,21 @@ function cherche(placeholder,fn){var w=el('div','o-q'),i=el('input');i.type='sea
 function filtre(liste,mots){var n=0;[].forEach.call(liste.children,function(l){if(!l._nom)return;
   var ok=mots.every(function(m){return l._nom.indexOf(m)>=0});l.hidden=!ok;if(ok)n++});return n}
 function nomDe(j){return j.nom+(j.pseudo?' '+j.pseudo:'')}
+/* ajouter un joueur depuis un écran de saisie : un bouton en haut de la liste, et le même quand la recherche ne trouve personne */
+function ajout(q,vide,fait){
+  var ouvre=el('button','btn sec','+ Ajouter un joueur qui n’est pas dans la liste');ouvre.type='button';
+  var w=el('div','o-bloc'),lab=el('label',null,'Son prénom et son nom (Prénom NOM)'),inp=el('input');inp.type='text';inp.id='o-neuf';lab.htmlFor='o-neuf';inp.placeholder='Prénom NOM';inp.autocomplete='off';
+  var ok=el('button','btn','Ajouter ce joueur');ok.type='button';w.hidden=true;
+  function montrer(){w.hidden=false;ouvre.hidden=true;if(q.value.trim()&&!inp.value)inp.value=q.value.trim();try{w.scrollIntoView({block:'center'})}catch(e){}inp.focus()}
+  ouvre.addEventListener('click',montrer);
+  var v2=el('button','o-lien','L’ajouter à la liste');v2.type='button';v2.addEventListener('click',montrer);vide.appendChild(v2);
+  entree(inp,ok);ok.addEventListener('click',function(){var v=inp.value.trim().replace(/\s+/g,' ');if(v.length<3){dire('Écrivez le prénom et le nom.',true);return}
+    var x=existe(v);if(x&&x.actif){fait(x.id,x.nom+' est déjà dans la liste.');return}
+    if(x){dire(x.nom+' a été retiré du classement. Pour le compter, remettez-le d’abord : accueil, « Corriger un joueur ».',true);return}
+    occupe(ok,B.rpc('orga_joueur',{p_mdp:MDP,p_id:null,p_nom:v,p_capitaine:false,p_actif:true})).then(function(id){return relire().then(function(){W.act[id]=1;fait(id,v+' est ajouté à la liste.')})})
+    .catch(function(x){dire(clair(x),true)})});
+  w.appendChild(lab);w.appendChild(inp);w.appendChild(ok);app.appendChild(ouvre);app.appendChild(w)}
+function montrerLigne(id){[].forEach.call(app.querySelectorAll('.o-liste>*'),function(l){if(l._id===id)try{l.scrollIntoView({block:'center'})}catch(e){}})}
 
 /* ---------- la navigation : le bouton Retour du téléphone marche aussi ---------- */
 function aller(e,remplace){ECRAN=e;try{history[remplace?'replaceState':'pushState']({e:e,k:W&&W.k||0},'','#'+e)}catch(x){}peindre()}
@@ -99,9 +115,11 @@ ECRANS['blitz-soir']=function(){
   function nbDe(e){return D.points.filter(function(p){return p.epreuve===e.id&&act[p.joueur]}).length}
   var faits=dates_.filter(function(e){return e.cloturee||nbDe(e)>0});
   /* déjà au calendrier mais pas encore saisis : en tête */
-  dates_.filter(function(e){return faits.indexOf(e)<0}).forEach(function(e){gros(e.titre,maj1(B.dateLongue(e.jour))+' · à saisir',function(){ouvrirBlitz(e)},'or')});
+  var att=dates_.filter(function(e){return faits.indexOf(e)<0});
+  att.forEach(function(e){gros(e.titre,maj1(B.dateLongue(e.jour))+' · à saisir',function(){ouvrirBlitz(e)},'or')});
+  if(att.length)inter('Un autre soir');
   var d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate());while(d.getDay()!==3)d.setDate(d.getDate()-1);
-  for(var i=0,n=0;i<8&&n<3;i++){var s=iso(d);if(!pris[s]){n++;(function(s){gros(maj1(B.dateLongue(s)),null,function(){neufBlitz(s)},'or')})(s)}d.setDate(d.getDate()-7)}
+  for(var i=0,n=0;i<8&&n<3;i++){var s=iso(d);if(!pris[s]){n++;(function(s){gros(maj1(B.dateLongue(s)),null,function(){neufBlitz(s)},att.length?'':'or')})(s)}d.setDate(d.getDate()-7)}
   var w=el('div','o-bloc'),lab=el('label',null,'Une autre date'),inp=el('input');inp.type='date';inp.id='o-date';lab.htmlFor='o-date';inp.min='2026-09-01';inp.max=iso(new Date());
   var ok=el('button','btn sec','Choisir cette date');ok.type='button';
   ok.addEventListener('click',function(){if(!inp.value){dire('Choisissez d’abord une date.',true);return}neufBlitz(inp.value)});
@@ -112,43 +130,35 @@ ECRANS['blitz-soir']=function(){
   dire('')};
 
 /* ---------- saisir un blitz : 2. qui a joué ---------- */
-function ligneChoix(j,coche,fn){var b=el('button','o-l'+(coche?' on':''));b.type='button';b._nom=sansAccent(nomDe(j));b.setAttribute('aria-pressed',coche?'true':'false');
+function ligneChoix(j,coche,fn){var b=el('button','o-l'+(coche?' on':''));b.type='button';b._id=j.id;b._nom=sansAccent(nomDe(j));b.setAttribute('aria-pressed',coche?'true':'false');
   var n=el('span','o-ln',j.nom);if(j.pseudo)n.appendChild(el('small',null,j.pseudo));b.appendChild(n);var c=el('span','o-lc',coche?'✓':'');c.setAttribute('aria-hidden','true');b.appendChild(c);
   b.addEventListener('click',function(){var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');c.textContent=on?'✓':'';fn(on)});return b}
 ECRANS['blitz-presents']=function(){
-  entete('Qui a joué ?',W.titre+', '+B.dateLongue(W.jour)+'. Touchez chaque joueur présent.');
+  entete('Qui a joué ?',W.titre+', '+B.dateLongue(W.jour)+'. Touchez chaque joueur présent. Le podium se choisit juste après.',true,'Étape 1 sur 3 · les présents');
   var liste=el('div','o-liste'),vide=el('p','o-n','Personne à ce nom dans la liste.');vide.hidden=true;
   var q=cherche('Chercher un nom',function(mots){vide.hidden=filtre(liste,mots)>0||!mots.length});
   var P;function compte(){var n=Object.keys(W.pres).length;P.t.textContent=pl(n,'présent','présents');P.b.disabled=!n}
+  ajout(q,vide,function(id,msg){W.pres[id]=1;peindre();montrerLigne(id);dire(msg+' Compté présent.')});
   actifs().forEach(function(j){liste.appendChild(ligneChoix(j,!!W.pres[j.id],function(on){if(on)W.pres[j.id]=1;else{delete W.pres[j.id];[1,2,3].forEach(function(k){delete W.pod[k][j.id]})}compte()}))});
   app.appendChild(liste);app.appendChild(vide);
-  /* un joueur de passage qui n'est pas encore dans la liste */
-  var w=el('div','o-bloc'),lab=el('label',null,'Un joueur n’est pas dans la liste ? Ajoutez-le (Prénom NOM)'),inp=el('input');inp.type='text';inp.id='o-neuf';lab.htmlFor='o-neuf';inp.placeholder='Prénom NOM';inp.autocomplete='off';
-  var ok=el('button','btn sec','Ajouter ce joueur');ok.type='button';
-  entree(inp,ok);ok.addEventListener('click',function(){var v=inp.value.trim().replace(/\s+/g,' ');if(v.length<3){dire('Écrivez le prénom et le nom.',true);return}
-    var x=existe(v);if(x&&x.actif){W.pres[x.id]=1;peindre();dire(x.nom+' est déjà dans la liste : compté présent.');return}
-    if(x){dire(x.nom+' a été retiré du classement. Pour le compter, remettez-le d’abord : accueil, « Corriger un joueur ».',true);return}
-    occupe(ok,B.rpc('orga_joueur',{p_mdp:MDP,p_id:null,p_nom:v,p_capitaine:false,p_actif:true})).then(function(id){return relire().then(function(){W.pres[id]=1;W.act[id]=1;peindre();dire(v+' est ajouté et compté présent.')})})
-    .catch(function(x){dire(clair(x),true)})});
-  w.appendChild(lab);w.appendChild(inp);w.appendChild(ok);app.appendChild(w);
-  P=pied('','Continuer',function(){W.k=1;aller('blitz-podium')});compte()};
+  P=pied('','Suite : le podium',function(){W.k=1;aller('blitz-podium')});compte()};
 
 /* ---------- saisir un blitz : 3. le podium, une marche après l'autre ---------- */
 var MARCHE={1:['Qui a fini 1er ?','Touchez le vainqueur de la soirée.'],2:['Qui a fini 2e ?','Touchez le deuxième.'],3:['Qui a fini 3e ?','Touchez le troisième.']};
 ECRANS['blitz-podium']=function(){var k=W.k||1;
-  entete(MARCHE[k][0],MARCHE[k][1]+' S’il y a des ex æquo, touchez-les tous.');
+  entete(MARCHE[k][0],MARCHE[k][1]+' S’il y a des ex æquo, touchez-les tous.',true,'Étape 2 sur 3 · le podium');
   var liste=el('div','o-liste'),ailleurs={};[1,2,3].forEach(function(x){if(x!==k)Object.keys(W.pod[x]).forEach(function(j){ailleurs[j]=x})});
   actifs().filter(function(j){return W.pres[j.id]&&!ailleurs[j.id]}).forEach(function(j){
     liste.appendChild(ligneChoix(j,!!W.pod[k][j.id],function(on){if(on)W.pod[k][j.id]=1;else delete W.pod[k][j.id]}))});
   app.appendChild(liste);
   function suite(){if(k<3){W.k=k+1;aller('blitz-podium')}else aller('blitz-recap')}
-  pied('','Continuer',suite,['Je ne sais pas, passer',function(){W.pod[k]={};suite()}])};
+  pied('','Continuer',suite,['Personne, ou je ne sais pas : passer',function(){W.pod[k]={};suite()}])};
 
 /* ---------- saisir un blitz : 4. on vérifie, on enregistre ---------- */
 function noms(ids){return actifs().filter(function(j){return ids[j.id]}).map(function(j){return j.nom})}
 function lignesBlitz(){var L=[];Object.keys(W.pres).forEach(function(j){var r='P';[1,2,3].forEach(function(k){if(W.pod[k][j])r='P'+k});L.push({joueur:j,resultat:r})});return L}
 ECRANS['blitz-recap']=function(){var bar=B.BAREME.blitz||{},n=Object.keys(W.pres).length;
-  entete('On vérifie',W.titre+', '+B.dateLongue(W.jour)+'.');
+  entete('On vérifie',W.titre+', '+B.dateLongue(W.jour)+'.',true,'Étape 3 sur 3 · on vérifie');
   var c=el('div','o-recap');
   function rang(t,v,d){var r=el('div','o-rr');r.appendChild(el('span','k',t));var x=el('span','v',v);if(d)x.appendChild(el('small',null,d));r.appendChild(x);c.appendChild(r)}
   rang('Présents',String(n),bar.P!=null?bar.P+' points'+(n>1?' chacun':''):'');
@@ -201,15 +211,16 @@ var MOTS={V:'Gagné',N:'Nul',D:'Perdu',F:'Forfait'};
 ECRANS['ronde-grille']=function(){var e=ep(W.id),bar=B.BAREME[W.type];
   if(!e||!bar){entete('Page à recharger','Cette page n’est pas à jour. Rechargez-la, puis recommencez.');return}
   var opts=W.type==='ronde'?['V','N','D','F']:['V','N','D'];
-  entete(W.titre,'Pour chaque joueur qui a joué, touchez son résultat. Laissez les autres vides.');
+  entete(W.titre,'Pour chaque joueur qui a joué, touchez son résultat. Pour l’effacer, touchez-le à nouveau. Laissez les autres vides.');
   note(opts.map(function(o){return MOTS[o]+' : '+bar[o]}).join(' · ')+(W.type==='ronde'?'. Forfait : le joueur ne s’est pas présenté.':'.'));
   var liste=el('div','o-liste'),vide=el('p','o-n','Personne à ce nom dans la liste.');vide.hidden=true;var P=null;
-  cherche('Chercher un nom',function(mots){vide.hidden=filtre(liste,mots)>0||!mots.length});
+  var q=cherche('Chercher un nom',function(mots){vide.hidden=filtre(liste,mots)>0||!mots.length});
+  ajout(q,vide,function(id,msg){peindre();montrerLigne(id);dire(msg+' Touchez maintenant son résultat.')});
   function compte(){var c={V:0,N:0,D:0,F:0},n=0;Object.keys(W.res).forEach(function(j){c[W.res[j]]=(c[W.res[j]]||0)+1;n++});
     P.t.textContent=pl(n,'résultat','résultats');
     var al='';if(n&&(c.V!==c.D+c.F||c.N%2))al=pl(c.V,'victoire','victoires')+', '+pl(c.D+c.F,'défaite ou forfait','défaites ou forfaits')+', '+pl(c.N,'nulle','nulles')+' : les comptes ne tombent pas juste. Il manque peut-être un résultat (sauf joueur exempt).';
     A.textContent=al;A.hidden=!al}
-  actifs().forEach(function(j){var l=el('div','o-g');l._nom=sansAccent(nomDe(j));var n=el('div','o-ln',j.nom);if(j.capitaine)n.appendChild(el('small',null,'capitaine'));l.appendChild(n);
+  actifs().forEach(function(j){var l=el('div','o-g');l._id=j.id;l._nom=sansAccent(nomDe(j));var n=el('div','o-ln',j.nom);if(j.capitaine)n.appendChild(el('small',null,'capitaine'));l.appendChild(n);
     var c=el('div','o-gb'),cur=W.res[j.id]||'',o2=opts.slice();if(cur&&o2.indexOf(cur)<0)o2.push(cur);
     o2.forEach(function(o){var b=el('button','o-c'+(cur===o?' on':'')+' r-'+o,MOTS[o]||o);b.type='button';b.setAttribute('aria-pressed',cur===o?'true':'false');
       b.addEventListener('click',function(){var on=W.res[j.id]!==o;[].forEach.call(c.children,function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});

@@ -152,6 +152,9 @@ function compter(n,v){ /* le chiffre monte jusqu'à sa valeur, sauf si l'on pré
 
 function rendreRoute(d,ouvrir){
   var r=B.classer(d),hote=$('classement'),capsH=$('capitaines');if(!hote)return;
+  /* la note « provisoire » nomme les blitz joués mais pas encore saisis ; elle se tait quand il n'en reste plus */
+  var mq=$('manque');if(mq){var T=d.epreuves.filter(function(e){return e.type==='blitz'&&e.jour&&!e.cloturee&&dateDe(e.jour)<aujourdhui()}).map(function(e){return 'le '+e.titre.charAt(0).toLowerCase()+e.titre.slice(1)});
+    mq.textContent=T.length?'Pas encore '+(T.length>1?'comptés':'compté')+' : '+T.join(' et ')+'. ':''}
   hote.textContent='';hote.className='rt'+(r.aShow?' show':'');
   var etat=$('etat');
   if(etat){etat.textContent='';var p=el('span','pastille');etat.appendChild(p);
